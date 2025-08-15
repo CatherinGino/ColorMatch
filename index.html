@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Color Match Challenge 🎯</title>
+    <style>
+        body {
+            font-family: "Comic Sans MS", cursive, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background: linear-gradient(-45deg, #d6ecff, #fad0c4, #bdd0f0, #c2e9fb);
+            background-size: 400% 400%;
+            animation: gradientBG 8s ease infinite;
+        }
+
+            @keyframes gradientBG {
+                0% {
+                    background-position: 0% 50%;
+                }
+
+                50% {
+                    background-position: 100% 50%;
+                }
+
+                100% {
+                    background-position: 0% 50%;
+                }
+            }
+
+            .screen {
+                display: none;
+                background: rgba(255, 255, 255, 0.2);
+                padding: 30px 50px;
+                border-radius: 12px;
+                box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.1);
+                width: 600px;
+                max-width: 70%;
+            }
+
+            h1 {
+                margin-top: 0;
+                font-size: 28px;
+            }
+
+            #color-word {
+                font-size: 50px;
+                font-weight: bold;
+                margin: 20px 0;
+                transition: color 0.3s;
+            }
+
+            button {
+                font-size: 18px;
+                padding: 10px 20px;
+                margin: 10px;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                font-weight: bold;
+            }
+
+            #yes-btn {
+                background-color: #4caf50;
+                color: white;
+            }
+
+            #no-btn {
+                background-color: #f44336;
+                color: white;
+            }
+
+            #score,
+            #time {
+                font-size: 20px;
+                margin: 10px 0;
+            }
+
+            #popup {
+                display: none;
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.2);
+                padding: 40px;
+                text-align: center;
+                z-index: 10;
+                width: 750px;
+                height: 325px;
+            }
+
+            #popup h2 {
+                color: #4caf50;
+                margin-bottom: 15px;
+                font-size: 26px;
+            }
+
+            #popup p {
+                font-size: 18px;
+                margin-bottom: 15px;
+            }
+
+            #popup button {
+                background-color: #4caf50;
+                color: white;
+                padding: 10px 20px;
+                border: none;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+
+            #popup button:hover {
+                background-color: #45a049;
+            }
+
+            input {
+                padding: 8px;
+                margin: 5px;
+                border-radius: 6px;
+                border: 1px solid #ccc;
+            }
+
+            #popup-content ul {
+                list-style-type: none;
+                padding-left: 0;
+                margin-left: 0;
+            }
+    </style>
+</head>
+
+<body class="home-active">
+
+    <div id="start-screen" class="screen" style="display:block;">
+        <h1>🎨 Color Match Challenge 🎯</h1>
+        <p>⏳ Time per round (seconds):</p>
+        <input type="number" id="time-setting" min="5" max="120" value="30">
+        <p>Choose your destiny 😎:</p>
+        <button onclick="selectMode('single')">🧍 Single Player</button>
+        <button onclick="selectMode('multi')">👯 Multiplayer</button>
+    </div>
+
+    <div id="name-screen" class="screen">
+        <h1>💡 Who dares to take the challenge?</h1>
+        <p>Enter your name, brave soul:</p>
+        <input type="text" id="single-player-name" placeholder="Type your legendary name...">
+        <button onclick="startSinglePlayer()">Let's Go! 🚀</button>
+    </div>
+
+    <div id="multi-setup" class="screen">
+        <h1>👯 Multiplayer Madness!</h1>
+        <p>How many warriors? (2-10)</p>
+        <input type="number" id="num-players" min="2" max="10" value="2">
+        <div id="player-names"></div>
+        <button onclick="generateNameInputs()">✏️ Set Player Names</button>
+        <button onclick="confirmPlayers()">Start the Battle! ⚡</button>
+    </div>
+
+    <div id="game-container" class="screen">
+        <h1 id="player-turn">Player's Turn</h1>
+        <div id="score">Score: 0</div>
+        <div id="time">Time Left: 30s</div>
+        <div id="color-word">Red</div>
+        <button id="yes-btn">✅ Match!</button>
+        <button id="no-btn">❌ Nope!</button>
+    </div>
+
+    <div id="popup">
+        <h2>🎉 Game Over! 🎉</h2>
+        <div id="popup-content"></div>
+        <button onclick="goToStart()">Play Again 🔄</button>
+    </div>
+
+    <script>
+        const colors = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange", "Pink", "Brown"];
+        let mode = "single";
+        let players = [];
+        let currentPlayerIndex = 0;
+        let score = 0;
+        let timeLeft;
+        let correctMatch = false;
+        let timer;
+        let roundTime = 30;
+
+        const colorWord = document.getElementById("color-word");
+        const scoreDisplay = document.getElementById("score");
+        const timeDisplay = document.getElementById("time");
+        const popup = document.getElementById("popup");
+        const popupContent = document.getElementById("popup-content");
+        const yesBtn = document.getElementById("yes-btn");
+        const noBtn = document.getElementById("no-btn");
+        const playerTurn = document.getElementById("player-turn");
+
+        function selectMode(selectedMode) {
+            document.body.classList.remove("home-active");
+            mode = selectedMode;
+            roundTime = parseInt(document.getElementById("time-setting").value) || 30;
+            document.getElementById("start-screen").style.display = "none";
+            if (mode === "single") {
+                document.getElementById("name-screen").style.display = "block";
+            } else {
+                document.getElementById("multi-setup").style.display = "block";
+            }
+        }
+
+        function startSinglePlayer() {
+            let name = document.getElementById("single-player-name").value.trim() || "Mystery Hero";
+            players = [{ name: name, score: 0 }];
+            document.getElementById("name-screen").style.display = "none";
+            startGame();
+        }
+
+        function generateNameInputs() {
+            let num = parseInt(document.getElementById("num-players").value);
+            let container = document.getElementById("player-names");
+            container.innerHTML = "";
+            for (let i = 1; i <= num; i++) {
+                container.innerHTML += `<p>Player ${i} Name: <input type="text" class="player-name-input" placeholder="Cool name here..."></p>`;
+            }
+        }
+
+        function confirmPlayers() {
+            let nameInputs = document.querySelectorAll(".player-name-input");
+            players = [];
+            nameInputs.forEach((input, i) => {
+                let name = input.value.trim() || `Player ${i + 1}`;
+                players.push({ name: name, score: 0 });
+            });
+            if (players.length > 0) {
+                document.getElementById("multi-setup").style.display = "none";
+                startGame();
+            }
+        }
+
+        function getRandomColor() {
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        function nextRound() {
+            let word = getRandomColor();
+            let isMatch = Math.random() < 0.5; 
+            let textColor = isMatch ? word : getRandomColor();
+            while (!isMatch && textColor === word) {
+                textColor = getRandomColor();
+            }
+            colorWord.textContent = word;
+            colorWord.style.color = textColor.toLowerCase();
+            correctMatch = isMatch;
+        }
+
+        function startGame() {
+            score = 0;
+            timeLeft = roundTime;
+            scoreDisplay.textContent = "Score: " + score;
+            timeDisplay.textContent = "Time Left: " + timeLeft + "s";
+            popup.style.display = "none";
+            document.getElementById("game-container").style.display = "block";
+            playerTurn.textContent = `${players[currentPlayerIndex].name} — Go Go Go! 🚀`;
+            nextRound();
+
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = "Time Left: " + timeLeft + "s";
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    endTurn();
+                }
+            }, 1000);
+        }
+
+        function checkAnswer(isYes) {
+            if ((isYes && correctMatch) || (!isYes && !correctMatch)) {
+                score++;
+            } else {
+                score--;
+            }
+            scoreDisplay.textContent = "Score: " + score;
+            nextRound();
+        }
+
+        function endTurn() {
+            players[currentPlayerIndex].score = score;
+            currentPlayerIndex++;
+            if (mode === "multi" && currentPlayerIndex < players.length) {
+                startGame();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById("game-container").style.display = "none";
+            let maxScore = Math.max(...players.map(p => p.score));
+            let winners = players.filter(p => p.score === maxScore).map(p => p.name);
+            let resultHTML = "<h3>Final Scores:</h3><ul>";
+            players.forEach(p => {
+                resultHTML += `<li>${p.name}: ${p.score}</li>`;
+            });
+            resultHTML += "</ul>";
+            resultHTML += `<p>🏆 Champion(s): ${winners.join(", ")} 🎯</p>`;
+            popupContent.innerHTML = resultHTML;
+            popup.style.display = "block";
+        }
+
+        function goToStart() {
+            document.body.classList.add("home-active");
+            document.getElementById("start-screen").style.display = "block";
+            document.getElementById("name-screen").style.display = "none";
+            document.getElementById("multi-setup").style.display = "none";
+            document.getElementById("game-container").style.display = "none";
+            popup.style.display = "none";
+            currentPlayerIndex = 0;
+        }
+
+        yesBtn.addEventListener("click", () => checkAnswer(true));
+        noBtn.addEventListener("click", () => checkAnswer(false));
+    </script>
+
+</body>
+
+</html>
