@@ -1,6 +1,8 @@
 # 🎨 Color Match Challenge 🎯  
 A fast-paced, brain-twisting color matching game that tests your reflexes and attention!  
-Match the **color word** with its **display color** before time runs out — but beware, your brain might play tricks on you.  
+Match the **color word** with its **display color** before time runs out — but beware, your brain might play tricks on you. 
+
+Check it out: https://catheringino.github.io/ColorMatch/
 
 ---
 
@@ -23,7 +25,7 @@ Match the **color word** with its **display color** before time runs out — but
 ![Gameplay](game.png)  
 
 ### Results  
-![Results](results.png)  
+![Results](result.png)  
 
 ---
 
